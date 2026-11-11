@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Fitness Tracker | Dashboard</title>
+
+  <!-- Chart.js CDN: an internet connection is needed for the weekly chart. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #111827;
+      --sidebar: #0B1220;
+      --card: #1F2937;
+      --card-light: #263449;
+      --blue: #3B82F6;
+      --blue-light: #60A5FA;
+      --green: #22C55E;
+      --orange: #F97316;
+      --purple: #A855F7;
+      --text: #F9FAFB;
+      --muted: #9CA3AF;
+      --border: #374151;
+      --red: #EF4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--background);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      width: 248px;
+      padding: 25px 17px;
+      background: var(--sidebar);
+      border-right: 1px solid rgba(55, 65, 81, .75);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 5px 9px 32px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--blue), #2563EB);
+      box-shadow: 0 8px 24px rgba(59, 130, 246, .3);
+      font-size: 21px;
+    }
+
+    .brand-name { font-size: 13px; font-weight: 800; letter-spacing: .09em; }
+    .brand-caption { margin-top: 4px; color: var(--muted); font-size: 11px; }
+
+    .nav-label {
+      padding: 0 11px 11px;
+      color: #6B7280;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .nav-list { display: grid; gap: 7px; }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 46px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      color: #AEB8C8;
+      font-size: 13px;
+      transition: .2s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, .045);
+      transform: translateX(2px);
+    }
+
+    .nav-link.active {
+      color: #DBEAFE;
+      border-color: rgba(59, 130, 246, .22);
+      background: linear-gradient(90deg, rgba(59, 130, 246, .22), rgba(59, 130, 246, .07));
+      box-shadow: inset 3px 0 var(--blue);
+    }
+
+    .nav-icon { width: 23px; font-size: 17px; text-align: center; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 15px 12px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: rgba(31, 41, 55, .55);
+    }
+
+    .sidebar-footer strong { display: block; font-size: 12px; }
+    .sidebar-footer span { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+
+    .main {
+      width: min(1440px, calc(100% - 248px));
+      margin-left: 248px;
+      padding: 32px clamp(20px, 4vw, 54px) 56px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 27px;
+    }
+
+    .greeting h1 { margin: 0; font-size: clamp(23px, 3vw, 30px); letter-spacing: -.04em; }
+    .greeting p { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 13px 8px 8px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(31, 41, 55, .72);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .avatar {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #1D4ED8, #60A5FA);
+      font-size: 19px;
+    }
+
+    .user-chip small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; font-weight: 500; }
+
+    .hero {
+      position: relative;
+      display: flex;
+      min-height: 240px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 25px;
+      overflow: hidden;
+      padding: clamp(25px, 4vw, 42px);
+      border: 1px solid rgba(96, 165, 250, .2);
+      border-radius: 23px;
+      background:
+        radial-gradient(circle at 85% 30%, rgba(59, 130, 246, .27), transparent 31%),
+        linear-gradient(115deg, #172B4D 0%, #1A2C49 48%, #1F2937 100%);
+      box-shadow: 0 18px 55px rgba(0, 0, 0, .18);
+    }
+
+    .hero::after {
+      position: absolute;
+      top: -105px;
+      right: 125px;
+      width: 240px;
+      height: 240px;
+      border: 1px solid rgba(147, 197, 253, .12);
+      border-radius: 50%;
+      content: "";
+      box-shadow: 0 0 0 32px rgba(147, 197, 253, .035), 0 0 0 68px rgba(147, 197, 253, .025);
+    }
+
+    .hero-copy { position: relative; z-index: 1; max-width: 620px; }
+    .eyebrow { color: #93C5FD; font-size: 11px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .hero h2 { margin: 12px 0 10px; font-size: clamp(25px, 3.5vw, 37px); letter-spacing: -.045em; }
+    .hero p { max-width: 540px; margin: 0; color: #CBD5E1; font-size: 14px; line-height: 1.7; }
+
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 23px; }
+
+    .button {
+      display: inline-flex;
+      min-height: 43px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 750;
+      transition: .2s ease;
+    }
+
+    .button:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .button-primary { color: white; background: linear-gradient(135deg, var(--blue), #2563EB); box-shadow: 0 8px 20px rgba(37, 99, 235, .27); }
+    .button-secondary { color: #E5E7EB; border-color: rgba(156, 163, 175, .28); background: rgba(17, 24, 39, .42); }
+    .hero-art { position: relative; z-index: 1; padding: 0 18px; font-size: clamp(65px, 9vw, 105px); filter: drop-shadow(0 12px 18px rgba(0,0,0,.28)); }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 31px 0 15px;
+    }
+
+    .section-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+    .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .section-link { color: #93C5FD; font-size: 11px; font-weight: 700; }
+    .section-link:hover { color: white; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+    .stat-card {
+      min-width: 0;
+      padding: 17px;
+      border: 1px solid var(--border);
+      border-radius: 17px;
+      background: linear-gradient(145deg, rgba(38, 52, 73, .92), rgba(31, 41, 55, .96));
+      transition: transform .2s ease, border-color .2s ease;
+    }
+
+    .stat-card:hover { transform: translateY(-3px); border-color: #4B5563; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .stat-label { color: #C5CDD8; font-size: 11px; font-weight: 750; letter-spacing: .045em; text-transform: uppercase; }
+    .stat-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; font-size: 17px; }
+    .icon-blue { color: #93C5FD; background: rgba(59, 130, 246, .16); }
+    .icon-orange { color: #FDBA74; background: rgba(249, 115, 22, .16); }
+    .icon-purple { color: #D8B4FE; background: rgba(168, 85, 247, .16); }
+    .icon-green { color: #86EFAC; background: rgba(34, 197, 94, .15); }
+    .stat-value { margin: 15px 0 3px; font-size: 26px; font-weight: 800; letter-spacing: -.04em; }
+    .stat-sub { color: var(--muted); font-size: 10px; }
+    .stat-progress { height: 6px; margin-top: 15px; overflow: hidden; border-radius: 20px; background: #111827; }
+    .stat-progress span { display: block; height: 100%; width: 0; border-radius: inherit; transition: width .7s ease; }
+    .bar-blue { background: linear-gradient(90deg, var(--blue), var(--blue-light)); }
+    .bar-orange { background: linear-gradient(90deg, var(--orange), #FDBA74); }
+    .bar-purple { background: linear-gradient(90deg, var(--purple), #D8B4FE); }
+    .bar-green { background: linear-gradient(90deg, var(--green), #86EFAC); }
+
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.45fr); gap: 16px; }
+    .panel { min-width: 0; padding: 20px; border: 1px solid var(--border); border-radius: 17px; background: var(--card); }
+    .panel-title { margin: 0; font-size: 14px; }
+    .panel-subtitle { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .goal-list { display: grid; gap: 18px; margin-top: 22px; }
+    .goal-row { display: grid; gap: 8px; }
+    .goal-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; }
+    .goal-name { color: #E5E7EB; font-weight: 700; }
+    .goal-value { color: var(--muted); white-space: nowrap; }
+    .goal-bottom { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; }
+    .goal-bottom strong { color: #D1D5DB; }
+    .chart-wrap { position: relative; height: 230px; margin-top: 17px; }
+    .empty-chart { position: absolute; inset: 0; display: grid; place-items: center; padding: 25px; color: var(--muted); text-align: center; font-size: 12px; pointer-events: none; }
+    .hidden { display: none !important; }
+
+    .recent-list { display: grid; gap: 9px; margin-top: 17px; }
+    .activity-row {
+      display: grid;
+      grid-template-columns: 39px minmax(100px, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: 11px;
+      border: 1px solid rgba(55, 65, 81, .8);
+      border-radius: 13px;
+      background: rgba(17, 24, 39, .35);
+    }
+    .activity-icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: var(--card-light); font-size: 18px; }
+    .activity-name { overflow: hidden; font-size: 11px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+    .activity-detail { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .activity-metrics { color: #D1D5DB; font-size: 10px; text-align: right; line-height: 1.7; white-space: nowrap; }
+    .empty-state { padding: 25px 15px; border: 1px dashed #4B5563; border-radius: 13px; color: var(--muted); text-align: center; font-size: 12px; }
+    .empty-state .button { margin-top: 13px; }
+
+    .quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+    .quick-card {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: var(--card);
+      transition: .2s ease;
+    }
+    .quick-card:hover { transform: translateY(-2px); border-color: #4B5563; background: #263449; }
+    .quick-icon { display: grid; width: 39px; height: 39px; flex: 0 0 auto; place-items: center; border-radius: 12px; font-size: 18px; }
+    .quick-card strong { display: block; font-size: 11px; }
+    .quick-card small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+
+    .notice { margin-top: 18px; color: #6B7280; font-size: 10px; text-align: center; }
+
+    @media (max-width: 1120px) {
+      .sidebar { width: 215px; }
+      .main { width: calc(100% - 215px); margin-left: 215px; padding-inline: 25px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 760px) {
+      .sidebar {
+        inset: auto 0 0;
+        width: auto;
+        height: 70px;
+        padding: 7px max(8px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        border-top: 1px solid var(--border);
+        border-right: 0;
+        background: rgba(11, 18, 32, .97);
+        backdrop-filter: blur(14px);
+      }
+      .brand, .nav-label, .sidebar-footer { display: none; }
+      .nav-list { display: flex; height: 100%; justify-content: space-around; gap: 3px; }
+      .nav-link { min-width: 0; min-height: 0; flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 5px 2px; border-radius: 10px; font-size: 9px; }
+      .nav-link:hover { transform: none; }
+      .nav-link.active { box-shadow: inset 0 2px var(--blue); }
+      .nav-icon { width: auto; font-size: 18px; }
+      .main { width: 100%; margin: 0; padding: 22px 17px 92px; }
+      .content-grid { grid-template-columns: 1fr; }
+      .hero { min-height: 220px; }
+      .hero-art { padding: 0; }
+      .quick-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .main { padding-inline: 13px; }
+      .topbar { align-items: flex-start; }
+      .greeting h1 { font-size: 23px; }
+      .greeting p { max-width: 220px; line-height: 1.5; }
+      .user-chip { gap: 7px; padding: 6px; font-size: 0; }
+      .user-chip small { display: none; }
+      .avatar { width: 37px; height: 37px; font-size: 19px; }
+      .hero { min-height: 0; padding: 23px 19px; }
+      .hero h2 { max-width: 290px; font-size: 25px; }
+      .hero p { max-width: 330px; font-size: 12px; }
+      .hero-art { position: absolute; right: 8px; bottom: 13px; opacity: .2; font-size: 67px; }
+      .hero-copy { z-index: 2; }
+      .hero-actions { gap: 8px; }
+      .button { min-height: 41px; padding-inline: 12px; font-size: 11px; }
+      .stats-grid { gap: 9px; }
+      .stat-card { padding: 13px 11px; }
+      .stat-value { font-size: 22px; }
+      .stat-label { font-size: 9px; }
+      .stat-icon { width: 31px; height: 31px; font-size: 15px; }
+      .section-heading { margin-top: 25px; }
+      .panel { padding: 16px 13px; }
+      .activity-row { grid-template-columns: 34px minmax(70px, 1fr) auto; gap: 8px; padding: 9px; }
+      .activity-icon { width: 34px; height: 34px; }
+      .activity-metrics { font-size: 9px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="index.html" aria-label="Fitness Tracker dashboard">
+      <span class="brand-mark" aria-hidden="true">🏋️</span>
+      <span>
+        <span class="brand-name">FITNESS TRACKER</span>
+        <span class="brand-caption">Personal activity dashboard</span>
+      </span>
+    </a>
+
+    <div class="nav-label">Workspace</div>
+    <nav class="nav-list">
+      <a class="nav-link active" href="index.html" aria-current="page"><span class="nav-icon">🏠</span><span>Dashboard</span></a>
+      <a class="nav-link" href="add-activity.html"><span class="nav-icon">➕</span><span>Add Activity</span></a>
+      <a class="nav-link" href="history.html"><span class="nav-icon">📋</span><span>Activity History</span></a>
+      <a class="nav-link" href="progress.html"><span class="nav-icon">📊</span><span>Progress</span></a>
+      <a class="nav-link" href="settings.html"><span class="nav-icon">⚙️</span><span>Settings</span></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <strong>Small steps add up.</strong>
+      <span>Your activity is stored on this device.</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="greeting">
+        <h1>Good Day! 👋</h1>
+        <p id="current-date">Let's make today count. Stay active, stay strong!</p>
+      </div>
+      <div class="user-chip" aria-label="Fitness Member profile">
+        <span class="avatar" aria-hidden="true">🏃</span>
+        <span>Fitness Member<small>Personal account</small></span>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow">Your daily motivation</div>
+        <h2 id="hero-title">Your Fitness Journey Starts Here 🚀</h2>
+        <p>Track your activities, achieve your goals and become a stronger version of yourself every day.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="add-activity.html">＋ Add Activity</a>
+          <a class="button button-secondary" href="progress.html">View Progress <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">🏃‍♀️</div>
+    </section>
+
+    <section aria-labelledby="stats-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="stats-heading">Today's Snapshot</h2>
+          <p>Your totals are calculated from activities saved today.</p>
+        </div>
+        <a class="section-link" href="history.html">Activity history →</a>
+      </div>
+
+      <div class="stats-grid">
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Daily Steps</span>
+            <span class="stat-icon icon-blue" aria-hidden="true">👟</span>
+          </div>
+          <div class="stat-value" id="steps-value">0</div>
+          <div class="stat-sub" id="steps-sub">of 8,000 steps goal</div>
+          <div class="stat-progress" role="progressbar" aria-label="Daily steps goal" aria-valuemin="0" aria-valuemax="100">
+            <span class="bar-blue" id="steps-bar"></span>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Calories Burned</span>
+            <span class="stat-icon icon-orange" aria-hidden="true">🔥</span>
+          </div>
+          <div class="stat-value" id="calories-value">0</div>
+          <div class="stat-sub" id="calories-sub">of 400 kcal goal</div>
+          <div class="stat-progress" role="progressbar" aria-label="Daily calories goal" aria-valuemin="0" aria-valuemax="100">
+            <span class="bar-orange" id="calories-bar"></span>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Workout Duration</span>
+            <span class="stat-icon icon-purple" aria-hidden="true">⏱️</span>
+          </div>
+          <div class="stat-value" id="duration-value">0 min</div>
+          <div class="stat-sub" id="duration-sub">of 45 min goal</div>
+          <div class="stat-progress" role="progressbar" aria-label="Workout duration goal" aria-valuemin="0" aria-valuemax="100">
+            <span class="bar-purple" id="duration-bar"></span>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Activities Done</span>
+            <span class="stat-icon icon-green" aria-hidden="true">🏆</span>
+          </div>
+          <div class="stat-value" id="activity-count">0</div>
+          <div class="stat-sub" id="activity-count-sub">No activities recorded today</div>
+          <div class="stat-progress" role="progressbar" aria-label="Activities recorded today" aria-valuemin="0" aria-valuemax="100">
+            <span class="bar-green" id="activity-bar"></span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="section-heading">
+      <div>
+        <h2>Activity &amp; Goals</h2>
+        <p>See how today's effort is adding up.</p>
+      </div>
+    </div>
+
+    <div class="content-grid">
+      <section class="panel" aria-labelledby="goals-heading">
+        <h2 class="panel-title" id="goals-heading">🎯 Today's Goals</h2>
+        <p class="panel-subtitle">Progress updates from your saved activities.</p>
+
+        <div class="goal-list">
+          <div class="goal-row">
+            <div class="goal-meta"><span class="goal-name">👟 Steps</span><span class="goal-value" id="goal-steps-value">0 / 8,000</span></div>
+            <div class="stat-progress" role="progressbar" aria-label="Steps goal progress" aria-valuemin="0" aria-valuemax="100"><span class="bar-blue" id="goal-steps-bar"></span></div>
+            <div class="goal-bottom"><span>Daily step goal</span><strong id="goal-steps-percent">0%</strong></div>
+          </div>
+          <div class="goal-row">
+            <div class="goal-meta"><span class="goal-name">🔥 Calories</span><span class="goal-value" id="goal-calories-value">0 / 400 kcal</span></div>
+            <div class="stat-progress" role="progressbar" aria-label="Calories goal progress" aria-valuemin="0" aria-valuemax="100"><span class="bar-orange" id="goal-calories-bar"></span></div>
+            <div class="goal-bottom"><span>Daily calorie goal</span><strong id="goal-calories-percent">0%</strong></div>
+          </div>
+          <div class="goal-row">
+            <div class="goal-meta"><span class="goal-name">⏱️ Workout</span><span class="goal-value" id="goal-duration-value">0 / 45 min</span></div>
+            <div class="stat-progress" role="progressbar" aria-label="Workout duration goal progress" aria-valuemin="0" aria-valuemax="100"><span class="bar-purple" id="goal-duration-bar"></span></div>
+            <div class="goal-bottom"><span>Daily workout goal</span><strong id="goal-duration-percent">0%</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="chart-heading">
+        <h2 class="panel-title" id="chart-heading">📊 Weekly Activity Overview</h2>
+        <p class="panel-subtitle">Steps and calories by day, Monday through Sunday.</p>
+        <div class="chart-wrap">
+          <canvas id="weekly-chart" aria-label="Weekly steps and calories chart"></canvas>
+          <div class="empty-chart" id="chart-empty">Your weekly chart will appear here after you record an activity.</div>
+        </div>
+      </section>
+    </div>
+
+    <section aria-labelledby="recent-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="recent-heading">Recent Activities</h2>
+          <p>Your latest five saved records.</p>
+        </div>
+        <a class="section-link" href="history.html">View All Activities →</a>
+      </div>
+      <div class="recent-list" id="recent-list" aria-live="polite"></div>
+    </section>
+
+    <section aria-labelledby="quick-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="quick-heading">Quick Actions</h2>
+          <p>Pick up where you want to go next.</p>
+        </div>
+      </div>
+      <div class="quick-grid">
+        <a class="quick-card" href="add-activity.html">
+          <span class="quick-icon icon-green" aria-hidden="true">➕</span>
+          <span><strong>Add New Activity</strong><small>Log a workout or walk</small></span>
+        </a>
+        <a class="quick-card" href="progress.html">
+          <span class="quick-icon icon-purple" aria-hidden="true">📊</span>
+          <span><strong>Check My Progress</strong><small>Review your fitness trends</small></span>
+        </a>
+        <a class="quick-card" href="history.html">
+          <span class="quick-icon icon-orange" aria-hidden="true">📋</span>
+          <span><strong>View Activity History</strong><small>Browse your saved records</small></span>
+        </a>
+      </div>
+    </section>
+
+    <p class="notice">Manual fitness tracker · Activity information is entered by you and saved in this browser.</p>
+  </main>
+
+  <script>
+    "use strict";
+
+    // Shared keys for the other pages in this application.
+    const ACTIVITY_KEY = "fitnessActivities";
+    const GOALS_KEY = "fitnessGoals";
+
+    const DEFAULT_GOALS = {
+      steps: 8000,
+      calories: 400,
+      duration: 45
+    };
+
+    const numberFormat = new Intl.NumberFormat();
+
+    function readArray(key) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(value) ? value : [];
+      } catch (error) {
+        console.warn("Could not read saved data for " + key, error);
+        return [];
+      }
+    }
+
+    function readGoals() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(GOALS_KEY) || "{}");
+        return {
+          steps: positiveGoal(saved.steps, DEFAULT_GOALS.steps),
+          calories: positiveGoal(saved.calories, DEFAULT_GOALS.calories),
+          duration: positiveGoal(saved.duration, DEFAULT_GOALS.duration)
+        };
+      } catch (error) {
+        return { ...DEFAULT_GOALS };
+      }
+    }
+
+    function positiveGoal(value, fallback) {
+      const number = Number(value);
+      return Number.isFinite(number) && number > 0 ? number : fallback;
+    }
+
+    function validActivity(activity) {
+      if (!activity || typeof activity !== "object") return false;
+      if (!activity.date || !Number.isFinite(new Date(activity.date).getTime())) return false;
+      return true;
+    }
+
+    function localDateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return year + "-" + month + "-" + day;
+    }
+
+    function activityDateKey(value) {
+      // Dates created by the Add Activity page should use YYYY-MM-DD.
+      const match = String(value || "").match(/^(\d{4}-\d{2}-\d{2})/);
+      if (match) return match[1];
+
+      const parsed = new Date(value);
+      return Number.isFinite(parsed.getTime()) ? localDateKey(parsed) : "";
+    }
+
+    function safeNumber(value) {
+      const number = Number(value);
+      return Number.isFinite(number) && number > 0 ? number : 0;
+    }
+
+    function setText(id, text) {
+      const element = document.getElementById(id);
+      if (element) element.textContent = text;
+    }
+
+    function setProgress(id, current, goal) {
+      const element = document.getElementById(id);
+      const percentage = goal > 0 ? Math.min(100, (current / goal) * 100) : 0;
+      if (element) element.style.width = percentage + "%";
+      if (element && element.parentElement) {
+        element.parentElement.setAttribute("aria-valuenow", String(Math.round(percentage)));
+      }
+      return Math.round(percentage);
+    }
+
+    function activityEmoji(type) {
+      const icons = {
+        walking: "🚶",
+        walk: "🚶",
+        running: "🏃",
+        cycling: "🚴",
+        gym: "🏋️",
+        "gym workout": "🏋️",
+        yoga: "🧘",
+        swimming: "🏊",
+        sports: "⚽"
+      };
+      return icons[String(type || "").toLowerCase()] || "✨";
+    }
+
+    function formatDate(value) {
+      const date = new Date(value + (String(value).length === 10 ? "T12:00:00" : ""));
+      return Number.isFinite(date.getTime())
+        ? new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date)
+        : "Date not available";
+    }
+
+    function renderRecent(activities) {
+      const container = document.getElementById("recent-list");
+      if (!container) return;
+
+      const recent = [...activities]
+        .filter(validActivity)
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .slice(0, 5);
+
+      if (recent.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div style="font-size:28px;margin-bottom:8px" aria-hidden="true">🌱</div>
+            <strong style="color:#F9FAFB">No activities recorded yet.</strong>
+            <div style="margin-top:6px">Your activity list will grow as you add workouts.</div>
+            <a class="button button-primary" href="add-activity.html">Start Your First Activity</a>
+          </div>`;
+        return;
+      }
+
+      container.replaceChildren();
+      recent.forEach(activity => {
+        const row = document.createElement("article");
+        row.className = "activity-row";
+
+        const icon = document.createElement("span");
+        icon.className = "activity-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = activityEmoji(activity.type);
+
+        const details = document.createElement("div");
+        const name = document.createElement("div");
+        name.className = "activity-name";
+        name.textContent = activity.name || activity.type || "Activity";
+        const meta = document.createElement("div");
+        meta.className = "activity-detail";
+        meta.textContent = `${activity.type || "Other"} · ${formatDate(activity.date)}`;
+        details.append(name, meta);
+
+        const metrics = document.createElement("div");
+        metrics.className = "activity-metrics";
+        metrics.textContent = `${numberFormat.format(safeNumber(activity.duration))} min · ${numberFormat.format(safeNumber(activity.steps))} steps · ${numberFormat.format(safeNumber(activity.calories))} kcal`;
+
+        row.append(icon, details, metrics);
+        container.append(row);
+      });
+    }
+
+    function startOfWeek(date) {
+  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const day = monday.getDay(); // Sunday = 0, Monday = 1, ..., Wednesday = 3
+  monday.setDate(monday.getDate() - (day === 0 ? 6 : day - 1));
+  return monday;
+}
+
+function buildWeeklyData(activities) {
+  const today = new Date();
+  const monday = startOfWeek(today);
+
+  const labels = [];
+  const steps = Array(7).fill(0);
+  const calories = Array(7).fill(0);
+  let hasRecordsThisWeek = false;
+
+  // Make the seven labels from Monday through Sunday.
+  for (let i = 0; i < 7; i++) {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + i);
+    labels.push(
+      new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date)
+    );
+  }
+
+  const mondayKey = localDateKey(monday);
+  const weekEnd = new Date(monday);
+  weekEnd.setDate(monday.getDate() + 7);
+  const weekEndKey = localDateKey(weekEnd);
+
+  activities.filter(validActivity).forEach(activity => {
+    const key = activityDateKey(activity.date);
+
+    // Include this week's dates, from Monday up to (but not including) next Monday.
+    if (key < mondayKey || key >= weekEndKey) return;
+
+    // Parse the YYYY-MM-DD key as local time to avoid a UTC date shift.
+    const [year, month, day] = key.split("-").map(Number);
+    const date = new Date(year, month - 1, day, 12);
+    const dayIndex = (date.getDay() + 6) % 7; // Monday = 0, Sunday = 6
+
+    steps[dayIndex] += safeNumber(activity.steps);
+    calories[dayIndex] += safeNumber(activity.calories);
+    hasRecordsThisWeek = true;
+  });
+
+  return { labels, steps, calories, hasRecordsThisWeek };
+}
+
+let weeklyChart = null;
+
+    function renderChart(activities) {
+      const canvas = document.getElementById("weekly-chart");
+      const empty = document.getElementById("chart-empty");
+      if (!canvas || !window.Chart) return;
+
+      const data = buildWeeklyData(activities);
+      if (!data.hasRecordsThisWeek) {
+        canvas.classList.add("hidden");
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      canvas.classList.remove("hidden");
+      empty.classList.add("hidden");
+
+      if (weeklyChart) weeklyChart.destroy();
+      weeklyChart = new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              label: "Steps",
+              data: data.steps,
+              yAxisID: "y",
+              backgroundColor: "rgba(59, 130, 246, .75)",
+              borderColor: "#60A5FA",
+              borderWidth: 1,
+              borderRadius: 5
+            },
+            {
+              label: "Calories",
+              data: data.calories,
+              yAxisID: "y1",
+              backgroundColor: "rgba(249, 115, 22, .78)",
+              borderColor: "#FDBA74",
+              borderWidth: 1,
+              borderRadius: 5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: "#D1D5DB", usePointStyle: true, boxWidth: 8, padding: 17 }
+            },
+            tooltip: {
+              backgroundColor: "#0B1220",
+              titleColor: "#F9FAFB",
+              bodyColor: "#D1D5DB",
+              borderColor: "#374151",
+              borderWidth: 1,
+              padding: 11
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: "#9CA3AF" },
+              border: { color: "#374151" }
+            },
+            y: {
+              beginAtZero: true,
+              position: "left",
+              title: { display: true, text: "Steps", color: "#93C5FD" },
+              grid: { color: "rgba(55, 65, 81, .55)" },
+              ticks: { color: "#9CA3AF", precision: 0 },
+              border: { display: false }
+            },
+            y1: {
+              beginAtZero: true,
+              position: "right",
+              title: { display: true, text: "Calories (kcal)", color: "#FDBA74" },
+              grid: { drawOnChartArea: false },
+              ticks: { color: "#9CA3AF", precision: 0 },
+              border: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function refreshDashboard() {
+      const dateNow = new Date();
+      const dateElement = document.getElementById("current-date");
+      if (dateElement) {
+        dateElement.textContent = new Intl.DateTimeFormat(undefined, {
+          weekday: "long", year: "numeric", month: "long", day: "numeric"
+        }).format(dateNow) + " · Let's make today count. Stay active, stay strong!";
+      }
+
+      const activities = readArray(ACTIVITY_KEY).filter(validActivity);
+      const goals = readGoals();
+      const todayKey = localDateKey(dateNow);
+      const todaysActivities = activities.filter(activity => activityDateKey(activity.date) === todayKey);
+
+      const totals = todaysActivities.reduce((result, activity) => {
+        result.steps += safeNumber(activity.steps);
+        result.calories += safeNumber(activity.calories);
+        result.duration += safeNumber(activity.duration);
+        return result;
+      }, { steps: 0, calories: 0, duration: 0 });
+
+      setText("steps-value", numberFormat.format(totals.steps));
+      setText("steps-sub", `of ${numberFormat.format(goals.steps)} steps goal`);
+      setText("calories-value", numberFormat.format(totals.calories));
+      setText("calories-sub", `of ${numberFormat.format(goals.calories)} kcal goal`);
+      setText("duration-value", `${numberFormat.format(totals.duration)} min`);
+      setText("duration-sub", `of ${numberFormat.format(goals.duration)} min goal`);
+      setText("activity-count", numberFormat.format(todaysActivities.length));
+      setText("activity-count-sub", todaysActivities.length === 1 ? "activity recorded today" : `${todaysActivities.length} activities recorded today`);
+
+      setProgress("steps-bar", totals.steps, goals.steps);
+      setProgress("calories-bar", totals.calories, goals.calories);
+      setProgress("duration-bar", totals.duration, goals.duration);
+      setProgress("activity-bar", todaysActivities.length, 5);
+
+      setText("goal-steps-value", `${numberFormat.format(totals.steps)} / ${numberFormat.format(goals.steps)}`);
+      setText("goal-calories-value", `${numberFormat.format(totals.calories)} / ${numberFormat.format(goals.calories)} kcal`);
+      setText("goal-duration-value", `${numberFormat.format(totals.duration)} / ${numberFormat.format(goals.duration)} min`);
+
+      setText("goal-steps-percent", `${setProgress("goal-steps-bar", totals.steps, goals.steps)}%`);
+      setText("goal-calories-percent", `${setProgress("goal-calories-bar", totals.calories, goals.calories)}%`);
+      setText("goal-duration-percent", `${setProgress("goal-duration-bar", totals.duration, goals.duration)}%`);
+
+      renderRecent(activities);
+      renderChart(activities);
+    }
+
+    document.addEventListener("DOMContentLoaded", refreshDashboard);
+
+    // Refresh the dashboard if another page changes LocalStorage in a different tab.
+    window.addEventListener("storage", event => {
+      if (event.key === ACTIVITY_KEY || event.key === GOALS_KEY) refreshDashboard();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Add Activity | Fitness Tracker</title>
+   <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #111827;
+      --sidebar: #0B1220;
+      --card: #1F2937;
+      --input: #263449;
+      --green: #10B981;
+      --green-hover: #059669;
+      --green-light: #34D399;
+      --text: #F9FAFB;
+      --muted: #9CA3AF;
+      --border: #374151;
+      --error: #EF4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--background);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input, textarea { font: inherit; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      width: 248px;
+      padding: 25px 17px;
+      background: var(--sidebar);
+      border-right: 1px solid rgba(55, 65, 81, .75);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 5px 9px 32px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--green), #059669);
+      box-shadow: 0 8px 24px rgba(16, 185, 129, .25);
+      font-size: 21px;
+    }
+
+    .brand-name { font-size: 13px; font-weight: 800; letter-spacing: .09em; }
+    .brand-caption { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .nav-label { padding: 0 11px 11px; color: #6B7280; font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 7px; }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 46px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      color: #AEB8C8;
+      font-size: 13px;
+      transition: .2s ease;
+    }
+
+    .nav-link:hover { color: var(--text); background: rgba(255,255,255,.045); transform: translateX(2px); }
+    .nav-link.active {
+      color: #D1FAE5;
+      border-color: rgba(16,185,129,.25);
+      background: linear-gradient(90deg, rgba(16,185,129,.2), rgba(16,185,129,.06));
+      box-shadow: inset 3px 0 var(--green);
+    }
+
+    .nav-icon { width: 23px; font-size: 17px; text-align: center; }
+    .sidebar-footer { margin-top: auto; padding: 15px 12px; border: 1px solid var(--border); border-radius: 13px; background: rgba(31,41,55,.55); }
+    .sidebar-footer strong { display: block; font-size: 12px; }
+    .sidebar-footer span { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+
+    main {
+      width: min(1200px, calc(100% - 248px));
+      margin-left: 248px;
+      padding: 34px clamp(20px, 4vw, 54px) 60px;
+    }
+
+    .breadcrumb { margin-bottom: 18px; color: var(--muted); font-size: 11px; }
+    .breadcrumb a:hover { color: var(--green-light); }
+    .breadcrumb span { padding: 0 8px; color: #6B7280; }
+
+    .page-header { margin-bottom: 24px; }
+    .page-header h1 { margin: 0; font-size: clamp(25px, 3vw, 33px); letter-spacing: -.04em; }
+    .page-header p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+    .form-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 270px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      min-width: 0;
+      padding: 23px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(38,52,73,.72), rgba(31,41,55,.98));
+      box-shadow: 0 15px 40px rgba(0,0,0,.12);
+    }
+
+    .section-title { margin: 0; font-size: 15px; }
+    .section-note { margin: 6px 0 18px; color: var(--muted); font-size: 11px; }
+
+    .activity-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .type-option {
+      position: relative;
+      display: flex;
+      min-height: 77px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 6px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: rgba(17,24,39,.45);
+      color: #D1D5DB;
+      cursor: pointer;
+      transition: .18s ease;
+    }
+
+    .type-option:hover { border-color: #6B7280; transform: translateY(-2px); }
+    .type-option.selected {
+      border-color: var(--green);
+      background: rgba(16,185,129,.12);
+      box-shadow: 0 0 0 2px rgba(16,185,129,.11), 0 8px 22px rgba(16,185,129,.08);
+      color: #D1FAE5;
+    }
+
+    .type-option .emoji { font-size: 22px; }
+    .type-option .type-name { font-size: 10px; font-weight: 700; text-align: center; }
+    .type-option input { position: absolute; opacity: 0; pointer-events: none; }
+
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .field { min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+
+    label, .field-label {
+      display: block;
+      margin-bottom: 7px;
+      color: #E5E7EB;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .required { color: var(--green-light); }
+
+    input, textarea {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      outline: none;
+      background: var(--input);
+      color: var(--text);
+      font-size: 12px;
+      transition: border-color .18s, box-shadow .18s;
+    }
+
+    input::placeholder, textarea::placeholder { color: #8792A3; }
+    input:focus, textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(16,185,129,.13); }
+    input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--error); }
+    textarea { min-height: 88px; resize: vertical; }
+    input[type="date"] { color-scheme: dark; }
+
+    .field-error { min-height: 15px; margin-top: 5px; color: #FCA5A5; font-size: 10px; }
+    .input-unit { position: relative; }
+    .input-unit input { padding-right: 53px; }
+    .unit { position: absolute; top: 50%; right: 12px; color: var(--muted); font-size: 10px; transform: translateY(-50%); pointer-events: none; }
+
+    .button-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 17px; }
+    .button {
+      display: inline-flex;
+      min-height: 43px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 750;
+      transition: .18s ease;
+    }
+
+    .button:hover { transform: translateY(-2px); }
+    .button-primary { color: #052E23; background: var(--green); box-shadow: 0 8px 20px rgba(16,185,129,.18); }
+    .button-primary:hover { background: var(--green-hover); color: white; }
+    .button-secondary { color: #E5E7EB; border-color: var(--border); background: #374151; }
+    .button-secondary:hover { background: #4B5563; }
+    .button:disabled { cursor: wait; opacity: .7; transform: none; }
+
+    .summary {
+      position: sticky;
+      top: 20px;
+      overflow: hidden;
+    }
+
+    .summary::before {
+      display: block;
+      height: 4px;
+      margin: -23px -23px 20px;
+      background: linear-gradient(90deg, var(--green), #34D399, transparent);
+      content: "";
+    }
+
+    .summary-badge {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      margin: 0 0 14px;
+      place-items: center;
+      border-radius: 15px;
+      background: rgba(16,185,129,.14);
+      font-size: 24px;
+    }
+
+    .summary-title { margin: 0; font-size: 14px; }
+    .summary-caption { margin: 6px 0 18px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .summary-list { display: grid; gap: 11px; }
+    .summary-item { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(55,65,81,.7); font-size: 10px; }
+    .summary-item span:first-child { color: var(--muted); }
+    .summary-item strong { color: #D1FAE5; text-align: right; }
+    .privacy-note { margin-top: 17px; padding: 11px; border-radius: 11px; background: rgba(17,24,39,.55); color: var(--muted); font-size: 10px; line-height: 1.5; }
+
+    .message {
+      display: none;
+      margin-bottom: 17px;
+      padding: 13px 15px;
+      border: 1px solid;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .message.success { display: block; border-color: rgba(52,211,153,.4); background: rgba(16,185,129,.12); color: #A7F3D0; }
+    .message.failure { display: block; border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.1); color: #FCA5A5; }
+    .message-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 11px; }
+    .message-actions a { color: #D1FAE5; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+
+    @media (max-width: 1050px) {
+      .sidebar { width: 215px; }
+      main { width: calc(100% - 215px); margin-left: 215px; padding-inline: 25px; }
+      .form-shell { grid-template-columns: minmax(0, 1fr) 235px; }
+      .activity-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 800px) {
+      .form-shell { grid-template-columns: 1fr; }
+      .summary { position: static; }
+      .summary-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 700px) {
+      .sidebar {
+        inset: auto 0 0;
+        width: auto;
+        height: 70px;
+        padding: 7px max(8px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        border-top: 1px solid var(--border);
+        border-right: 0;
+        background: rgba(11,18,32,.97);
+        backdrop-filter: blur(14px);
+      }
+
+      .brand, .nav-label, .sidebar-footer { display: none; }
+      .nav-list { display: flex; height: 100%; justify-content: space-around; gap: 3px; }
+      .nav-link { min-width: 0; min-height: 0; flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 5px 2px; border-radius: 10px; font-size: 9px; }
+      .nav-link:hover { transform: none; }
+      .nav-link.active { box-shadow: inset 0 2px var(--green); }
+      .nav-icon { width: auto; font-size: 18px; }
+      main { width: 100%; margin: 0; padding: 22px 16px 94px; }
+    }
+
+    @media (max-width: 480px) {
+      main { padding-inline: 13px; }
+      .panel { padding: 17px 14px; }
+      .activity-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+      .type-option { min-height: 69px; padding: 8px 3px; }
+      .type-option .emoji { font-size: 19px; }
+      .type-option .type-name { font-size: 9px; }
+      .fields { grid-template-columns: 1fr; gap: 10px; }
+      .field.full { grid-column: auto; }
+      .button-row { display: grid; grid-template-columns: 1fr 1fr; }
+      .button-row .button { width: 100%; padding-inline: 8px; }
+      .summary-list { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">🏋️</span>
+      <span>
+        <span class="brand-name">FITNESS TRACKER</span>
+        <span class="brand-caption">Personal activity dashboard</span>
+      </span>
+    </a>
+
+    <div class="nav-label">Workspace</div>
+    <nav class="nav-list">
+      <a class="nav-link" href="index.html"><span class="nav-icon">🏠</span><span>Dashboard</span></a>
+      <a class="nav-link active" href="add-activity.html" aria-current="page"><span class="nav-icon">➕</span><span>Add Activity</span></a>
+      <a class="nav-link" href="history.html"><span class="nav-icon">📋</span><span>Activity History</span></a>
+      <a class="nav-link" href="progress.html"><span class="nav-icon">📊</span><span>Progress</span></a>
+      <a class="nav-link" href="settings.html"><span class="nav-icon">⚙️</span><span>Settings</span></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <strong>Every effort counts.</strong>
+      <span>Your activity is saved in this browser.</span>
+    </div>
+  </aside>
+
+  <main>
+    <div class="breadcrumb"><a href="index.html">Dashboard</a><span>/</span><strong>Add Activity</strong></div>
+
+    <header class="page-header">
+      <h1>Add New Activity <span aria-hidden="true">➕</span></h1>
+      <p>Record your workout, track your effort and keep moving towards your goals.</p>
+    </header>
+
+    <div id="form-message" class="message" role="status" aria-live="polite"></div>
+
+    <div class="form-shell">
+      <section class="panel">
+        <form id="activity-form" novalidate>
+          <h2 class="section-title">Choose an activity</h2>
+          <p class="section-note">Select the type that best describes what you did.</p>
+
+          <div class="activity-grid" role="radiogroup" aria-label="Activity type">
+            <label class="type-option">
+              <input type="radio" name="type" value="Walking">
+              <span class="emoji" aria-hidden="true">🚶</span><span class="type-name">Walking</span>
+            </label>
+            <label class="type-option">
+              <input type="radio" name="type" value="Running">
+              <span class="emoji" aria-hidden="true">🏃</span><span class="type-name">Running</span>
+            </label>
+            <label class="type-option">
+              <input type="radio" name="type" value="Cycling">
+              <span class="emoji" aria-hidden="true">🚴</span><span class="type-name">Cycling</span>
+            </label>
+            <label class="type-option">
+              <input type="radio" name="type" value="Gym Workout">
+              <span class="emoji" aria-hidden="true">🏋️</span><span class="type-name">Gym Workout</span>
+            </label>
+            <label class="type-option">
+              <input type="radio" name="type" value="Yoga">
+              <span class="emoji" aria-hidden="true">🧘</span><span class="type-name">Yoga</span>
+            </label>
+            <label class="type-option">
+              <input type="radio" name="type" value="Swimming">
+              <span class="emoji" aria-hidden="true">🏊</span><span class="type-name">Swimming</span>
+            </label>
+            <label class="type-option">
+              <input type="radio" name="type" value="Sports">
+              <span class="emoji" aria-hidden="true">⚽</span><span class="type-name">Sports</span>
+            </label>
+            <label class="type-option">
+              <input type="radio" name="type" value="Other">
+              <span class="emoji" aria-hidden="true">✨</span><span class="type-name">Other</span>
+            </label>
+          </div>
+          <div class="field-error" id="type-error"></div>
+
+          <h2 class="section-title" style="margin-top:20px">Activity details</h2>
+          <p class="section-note">Enter the information for this activity.</p>
+
+          <div class="fields">
+            <div class="field full">
+              <label for="activity-name">Activity name <span class="required">*</span></label>
+              <input id="activity-name" name="name" type="text" maxlength="80" placeholder="Enter activity name" autocomplete="off">
+              <div class="field-error" id="name-error"></div>
+            </div>
+
+            <div class="field">
+              <label for="duration">Duration <span class="required">*</span></label>
+              <div class="input-unit">
+                <input id="duration" name="duration" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 30">
+                <span class="unit">minutes</span>
+              </div>
+              <div class="field-error" id="duration-error"></div>
+            </div>
+
+            <div class="field">
+              <label for="steps">Steps</label>
+              <div class="input-unit">
+                <input id="steps" name="steps" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 3000">
+                <span class="unit">steps</span>
+              </div>
+              <div class="field-error" id="steps-error"></div>
+            </div>
+
+            <div class="field">
+              <label for="calories">Calories burned</label>
+              <div class="input-unit">
+                <input id="calories" name="calories" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 150">
+                <span class="unit">kcal</span>
+              </div>
+              <div class="field-error" id="calories-error"></div>
+            </div>
+
+            <div class="field">
+              <label for="activity-date">Activity date <span class="required">*</span></label>
+              <input id="activity-date" name="date" type="date" required>
+              <div class="field-error" id="date-error"></div>
+            </div>
+
+            <div class="field full">
+              <label for="notes">Notes <span style="color:#9CA3AF;font-weight:500">(optional)</span></label>
+              <textarea id="notes" name="notes" maxlength="500" placeholder="Add a note about this activity..."></textarea>
+              <div class="field-error" id="notes-error"></div>
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button class="button button-primary" type="submit">💾 Save Activity</button>
+            <a class="button button-secondary" href="index.html">Cancel</a>
+          </div>
+        </form>
+      </section>
+
+      <aside class="panel summary" aria-labelledby="summary-heading">
+        <div class="summary-badge" id="summary-emoji" aria-hidden="true">✨</div>
+        <h2 class="summary-title" id="summary-heading">Activity preview</h2>
+        <p class="summary-caption">This preview updates as you fill in the form. It is not saved separately.</p>
+
+        <div class="summary-list">
+          <div class="summary-item"><span>Activity type</span><strong id="preview-type">Not selected</strong></div>
+          <div class="summary-item"><span>Duration</span><strong id="preview-duration">0 min</strong></div>
+          <div class="summary-item"><span>Steps</span><strong id="preview-steps">0</strong></div>
+          <div class="summary-item"><span>Calories</span><strong id="preview-calories">0 kcal</strong></div>
+        </div>
+
+        <div class="privacy-note">🔒 Your record is saved locally in this browser using the shared <strong>fitnessActivities</strong> storage key.</div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    "use strict";
+
+    const STORAGE_KEY = "fitnessActivities";
+    const form = document.getElementById("activity-form");
+    const message = document.getElementById("form-message");
+
+    const typeEmojis = {
+      "Walking": "🚶",
+      "Running": "🏃",
+      "Cycling": "🚴",
+      "Gym Workout": "🏋️",
+      "Yoga": "🧘",
+      "Swimming": "🏊",
+      "Sports": "⚽",
+      "Other": "✨"
+    };
+
+    function localToday() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    document.getElementById("activity-date").value = localToday();
+
+    function selectedType() {
+      return form.querySelector('input[name="type"]:checked')?.value || "";
+    }
+
+    function numericField(id, label, minimum, integerOnly) {
+      const input = document.getElementById(id);
+      const raw = input.value.trim();
+
+      if (raw === "") {
+        return { valid: minimum === 0, value: 0, error: minimum === 0 ? "" : `${label} is required.` };
+      }
+
+      const value = Number(raw);
+      if (!Number.isFinite(value)) return { valid: false, value: 0, error: `Enter a valid ${label.toLowerCase()}.` };
+      if (value < minimum) return { valid: false, value, error: `${label} must be ${minimum === 0 ? "zero or greater" : "greater than zero"}.` };
+      if (integerOnly && !Number.isInteger(value)) return { valid: false, value, error: `${label} must be a whole number.` };
+
+      return { valid: true, value, error: "" };
+    }
+
+    function setError(fieldId, errorId, text) {
+      const input = document.getElementById(fieldId);
+      const error = document.getElementById(errorId);
+      if (input) input.setAttribute("aria-invalid", text ? "true" : "false");
+      if (error) error.textContent = text;
+    }
+
+    function clearMessage() {
+      message.className = "message";
+      message.replaceChildren();
+    }
+
+    function updatePreview() {
+      const type = selectedType();
+      document.getElementById("preview-type").textContent = type || "Not selected";
+      document.getElementById("summary-emoji").textContent = typeEmojis[type] || "✨";
+
+      const duration = document.getElementById("duration").value;
+      const steps = document.getElementById("steps").value;
+      const calories = document.getElementById("calories").value;
+
+      document.getElementById("preview-duration").textContent = `${duration || 0} min`;
+      document.getElementById("preview-steps").textContent = Number(steps || 0).toLocaleString();
+      document.getElementById("preview-calories").textContent = `${Number(calories || 0).toLocaleString()} kcal`;
+
+      document.querySelectorAll(".type-option").forEach(label => {
+        const input = label.querySelector("input");
+        label.classList.toggle("selected", input.checked);
+      });
+    }
+
+    function showError(text) {
+      message.className = "message failure";
+      message.textContent = text;
+      message.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function makeUniqueId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+      return "activity-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+    }
+
+    function readActivities() {
+      let saved;
+      try {
+        saved = localStorage.getItem(STORAGE_KEY);
+      } catch (error) {
+        throw new Error("LocalStorage is not available in this browser.");
+      }
+
+      if (saved === null || saved.trim() === "") return [];
+
+      try {
+        const parsed = JSON.parse(saved);
+        if (!Array.isArray(parsed)) throw new Error("Saved activity data is not an array.");
+        return parsed;
+      } catch (error) {
+        throw new Error("Saved activity data is invalid. Please check or clear the fitnessActivities entry in LocalStorage.");
+      }
+    }
+
+    function saveActivities(activities) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(activities));
+      } catch (error) {
+        throw new Error("The activity could not be saved. LocalStorage may be unavailable or full.");
+      }
+    }
+
+    document.querySelectorAll('input[name="type"]').forEach(input => {
+      input.addEventListener("change", () => {
+        document.getElementById("type-error").textContent = "";
+        clearMessage();
+        updatePreview();
+      });
+    });
+
+    ["activity-name", "duration", "steps", "calories", "activity-date", "notes"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        clearMessage();
+        updatePreview();
+      });
+    });
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      clearMessage();
+
+      const type = selectedType();
+      const name = document.getElementById("activity-name").value.trim();
+      const duration = numericField("duration", "Duration", 1, true);
+      const steps = numericField("steps", "Steps", 0, true);
+      const calories = numericField("calories", "Calories", 0, false);
+      const date = document.getElementById("activity-date").value;
+      const notes = document.getElementById("notes").value.trim();
+
+      document.getElementById("type-error").textContent = type ? "" : "Choose an activity type.";
+      setError("activity-name", "name-error", name ? "" : "Enter an activity name.");
+      setError("duration", "duration-error", duration.error);
+      setError("steps", "steps-error", steps.error);
+      setError("calories", "calories-error", calories.error);
+      setError("activity-date", "date-error", date ? "" : "Choose an activity date.");
+
+      const isValid = Boolean(type && name && duration.valid && steps.valid && calories.valid && date);
+      if (!isValid) {
+        showError("Please fix the highlighted fields before saving.");
+        return;
+      }
+
+      const submitButton = form.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
+
+      try {
+        const activities = readActivities();
+        const activity = {
+          id: makeUniqueId(),
+          type,
+          name,
+          duration: duration.value,
+          steps: steps.value,
+          calories: calories.value,
+          date,
+          notes
+        };
+
+        activities.push(activity);
+        saveActivities(activities);
+
+        form.reset();
+        document.getElementById("activity-date").value = localToday();
+        document.querySelectorAll(".type-option").forEach(label => label.classList.remove("selected"));
+        updatePreview();
+
+        message.className = "message success";
+        message.replaceChildren();
+
+        const text = document.createElement("div");
+        text.textContent = `✅ “${activity.name}” was saved successfully.`;
+        const actions = document.createElement("div");
+        actions.className = "message-actions";
+        actions.innerHTML = '<a href="index.html">Return to Dashboard</a><a href="history.html">View Activity History</a>';
+        message.append(text, actions);
+        message.scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch (error) {
+        showError(error.message || "Could not save the activity. Please try again.");
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
+    updatePreview();
+  </script>
+  <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js")
+        .catch(error => console.error("Service worker registration failed:", error));
+    });
+  }
+</script>
+</body>
+</html>

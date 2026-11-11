@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Progress | Fitness Tracker</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Chart.js CDN: an internet connection is needed to load the charts. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111827;
+      --sidebar: #0B1220;
+      --card: #1F2937;
+      --panel: #263449;
+      --purple: #A855F7;
+      --purple-hover: #9333EA;
+      --purple-light: #C084FC;
+      --blue: #3B82F6;
+      --green: #22C55E;
+      --orange: #F97316;
+      --text: #F9FAFB;
+      --muted: #9CA3AF;
+      --border: #374151;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 5; display: flex; flex-direction: column;
+      width: 248px; padding: 25px 17px; background: var(--sidebar); border-right: 1px solid rgba(55,65,81,.75);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 5px 9px 32px; }
+    .brand-mark { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 14px; background: linear-gradient(135deg,var(--purple),#7C3AED); box-shadow: 0 8px 24px #a855f733; font-size: 21px; }
+    .brand-name { font-size: 13px; font-weight: 800; letter-spacing: .09em; }
+    .brand-caption { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .nav-label { padding: 0 11px 11px; color: #6B7280; font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 7px; }
+    .nav-link { display: flex; min-height: 46px; align-items: center; gap: 12px; padding: 0 12px; border: 1px solid transparent; border-radius: 12px; color: #AEB8C8; font-size: 13px; transition: .2s; }
+    .nav-link:hover { color: white; background: #ffffff0b; transform: translateX(2px); }
+    .nav-link.active { color: #F3E8FF; border-color: #A855F738; background: linear-gradient(90deg,#A855F72b,#A855F70a); box-shadow: inset 3px 0 var(--purple); }
+    .nav-icon { width: 23px; text-align: center; font-size: 17px; }
+    .sidebar-footer { margin-top: auto; padding: 15px 12px; border: 1px solid var(--border); border-radius: 13px; background: #1f29378c; }
+    .sidebar-footer strong { display: block; font-size: 12px; }
+    .sidebar-footer span { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+
+    main { width: min(1500px,calc(100% - 248px)); margin-left: 248px; padding: 31px clamp(18px,3.5vw,48px) 58px; }
+    .breadcrumb { margin-bottom: 17px; color: var(--muted); font-size: 11px; }
+    .breadcrumb a:hover { color: var(--purple-light); }
+    .breadcrumb span { padding: 0 8px; color: #6B7280; }
+    .page-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    h1 { margin: 0; font-size: clamp(25px,3vw,33px); letter-spacing: -.04em; }
+    .page-heading p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .motivation { display: inline-block; margin-top: 13px; padding: 8px 11px; border: 1px solid #A855F72b; border-radius: 10px; background: #A855F710; color: #E9D5FF; font-size: 10px; }
+
+    .button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; font-size: 10px; font-weight: 750; transition: .18s; }
+    .button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .button-purple { color: white; background: var(--purple); }
+    .button-purple:hover { background: var(--purple-hover); }
+    .button-gray { color: #E5E7EB; border-color: var(--border); background: #374151; }
+
+    .period-bar { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 23px 0 15px; }
+    .period-caption { color: var(--muted); font-size: 11px; }
+    .segmented { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: #0B1220; }
+    .period-button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 10px; font-weight: 750; transition: .18s; }
+    .period-button:hover { color: white; }
+    .period-button.active { background: linear-gradient(135deg,var(--purple),#7C3AED); color: white; box-shadow: 0 4px 14px #a855f733; }
+
+    .stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 13px; }
+    .stat { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 15px; background: linear-gradient(145deg,#263449,#1F2937); transition: .2s; }
+    .stat:hover { transform: translateY(-2px); border-color: #4B5563; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #C5CDD8; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+    .stat-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; font-size: 17px; }
+    .icon-purple { color: #E9D5FF; background: #A855F724; }
+    .icon-orange { color: #FDBA74; background: #F9731624; }
+    .icon-blue { color: #93C5FD; background: #3B82F624; }
+    .icon-green { color: #86EFAC; background: #22C55E22; }
+    .stat-value { margin-top: 12px; font-size: 23px; font-weight: 800; letter-spacing: -.035em; overflow-wrap: anywhere; }
+    .stat-note { margin-top: 4px; color: var(--muted); font-size: 10px; }
+
+    .grid-two { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; margin-top: 15px; }
+    .panel { min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); box-shadow: 0 13px 35px #00000012; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 15px; }
+    .panel-heading h2 { margin: 0; font-size: 13px; }
+    .panel-heading p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .chart-box { position: relative; height: 250px; }
+    .chart-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; color: var(--muted); text-align: center; font-size: 11px; }
+    .chart-empty span { display: block; margin-bottom: 6px; font-size: 26px; }
+
+    .distribution-layout { display: grid; grid-template-columns: minmax(130px,.9fr) minmax(150px,1.1fr); align-items: center; gap: 12px; }
+    .doughnut-box { position: relative; height: 210px; }
+    .legend { display: grid; gap: 8px; }
+    .legend-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #D1D5DB; font-size: 10px; }
+    .legend-name { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .legend-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; }
+    .legend-name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .legend-count { color: var(--muted); white-space: nowrap; }
+
+    .goals-list { display: grid; gap: 18px; }
+    .goal { display: grid; gap: 8px; }
+    .goal-top, .goal-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 10px; }
+    .goal-name { font-weight: 750; }
+    .goal-current { color: var(--muted); text-align: right; }
+    .goal-bottom { color: var(--muted); }
+    .goal-bottom strong { color: #D1D5DB; }
+    .progress-track { height: 7px; overflow: hidden; border-radius: 20px; background: #111827; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; transition: width .65s ease; }
+    .fill-blue { background: linear-gradient(90deg,#3B82F6,#60A5FA); }
+    .fill-orange { background: linear-gradient(90deg,#F97316,#FDBA74); }
+    .fill-purple { background: linear-gradient(90deg,#9333EA,#C084FC); }
+    .goal-empty { padding: 18px 12px; border: 1px dashed #4B5563; border-radius: 12px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .goal-empty .button { margin-top: 10px; }
+
+    .achievement-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+    .achievement { min-height: 95px; padding: 13px; border: 1px solid #A855F733; border-radius: 13px; background: linear-gradient(140deg,#A855F719,#1F2937 75%); }
+    .achievement .badge { font-size: 22px; }
+    .achievement strong { display: block; margin-top: 7px; font-size: 10px; }
+    .achievement span { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; line-height: 1.4; }
+    .achievement.locked { border-color: var(--border); background: #11182770; opacity: .72; }
+    .locked-label { color: #D1D5DB !important; }
+
+    .insights { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+    .insight { padding: 12px; border: 1px solid var(--border); border-radius: 11px; background: #11182770; }
+    .insight span { display: block; color: var(--muted); font-size: 9px; }
+    .insight strong { display: block; margin-top: 5px; font-size: 12px; overflow-wrap: anywhere; }
+    .bottom-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 16px; }
+
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 20; padding: 12px 15px; border: 1px solid #EF444455; border-radius: 11px; background: #7F1D1D; color: #FECACA; font-size: 10px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media(max-width:1120px) {
+      .sidebar { width: 215px; }
+      main { width: calc(100% - 215px); margin-left: 215px; padding-inline: 24px; }
+      .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+    @media(max-width:820px) {
+      .grid-two { grid-template-columns: 1fr; }
+      .achievement-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+    @media(max-width:700px) {
+      .sidebar { inset: auto 0 0; width: auto; height: 70px; padding: 7px max(8px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); border: 0; border-top: 1px solid var(--border); background: #0B1220f5; backdrop-filter: blur(14px); }
+      .brand,.nav-label,.sidebar-footer { display: none; }
+      .nav-list { display: flex; height: 100%; justify-content: space-around; gap: 3px; }
+      .nav-link { min-width: 0; min-height: 0; flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 5px 2px; font-size: 9px; }
+      .nav-link:hover { transform: none; }
+      .nav-link.active { box-shadow: inset 0 2px var(--purple); }
+      .nav-icon { width: auto; font-size: 18px; }
+      main { width: 100%; margin: 0; padding: 22px 15px 95px; }
+    }
+    @media(max-width:480px) {
+      main { padding-inline: 12px; }
+      .page-heading { display: block; }
+      .page-heading > .button { margin-top: 13px; }
+      .period-bar { align-items: flex-start; flex-direction: column; }
+      .segmented { width: 100%; }
+      .period-button { flex: 1; padding-inline: 5px; }
+      .stats { gap: 9px; }
+      .stat { padding: 12px; }
+      .stat-value { font-size: 19px; }
+      .stat-top { font-size: 9px; }
+      .panel { padding: 14px; }
+      .chart-box { height: 220px; }
+      .distribution-layout { grid-template-columns: 1fr; }
+      .doughnut-box { height: 190px; }
+      .legend { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .achievement-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .insights { grid-template-columns: 1fr 1fr; }
+    }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition-duration:.01ms !important; } }
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">🏋️</span>
+      <span><span class="brand-name">FITNESS TRACKER</span><span class="brand-caption">Personal activity dashboard</span></span>
+    </a>
+    <div class="nav-label">Workspace</div>
+    <nav class="nav-list">
+      <a class="nav-link" href="index.html"><span class="nav-icon">🏠</span><span>Dashboard</span></a>
+      <a class="nav-link" href="add-activity.html"><span class="nav-icon">➕</span><span>Add Activity</span></a>
+      <a class="nav-link" href="history.html"><span class="nav-icon">📋</span><span>Activity History</span></a>
+      <a class="nav-link active" href="progress.html" aria-current="page"><span class="nav-icon">📊</span><span>Progress</span></a>
+      <a class="nav-link" href="settings.html"><span class="nav-icon">⚙️</span><span>Settings</span></a>
+    </nav>
+    <div class="sidebar-footer"><strong>Consistency creates progress.</strong><span>Your charts use your saved activities.</span></div>
+  </aside>
+
+  <main>
+    <div class="breadcrumb"><a href="index.html">Dashboard</a><span>/</span><strong>Progress</strong></div>
+    <header class="page-heading">
+      <div>
+        <h1>Your Progress 📊</h1>
+        <p>Every step forward is progress. Analyze your performance and celebrate your achievements.</p>
+        <div class="motivation">Consistency creates progress. Keep going! 💪</div>
+      </div>
+    </header>
+
+    <section class="period-bar" aria-label="Choose analytics period">
+      <div class="period-caption" id="period-caption">This week</div>
+      <div class="segmented" role="group" aria-label="Analytics period">
+        <button class="period-button active" data-period="weekly" aria-pressed="true">Weekly</button>
+        <button class="period-button" data-period="monthly" aria-pressed="false">Monthly</button>
+        <button class="period-button" data-period="all" aria-pressed="false">All Time</button>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Selected period statistics">
+      <article class="stat"><div class="stat-top"><span>Total Steps</span><span class="stat-icon icon-purple">👟</span></div><div class="stat-value" id="total-steps">0</div><div class="stat-note">Steps in selected period</div></article>
+      <article class="stat"><div class="stat-top"><span>Calories Burned</span><span class="stat-icon icon-orange">🔥</span></div><div class="stat-value" id="total-calories">0</div><div class="stat-note">kcal in selected period</div></article>
+      <article class="stat"><div class="stat-top"><span>Workout Duration</span><span class="stat-icon icon-blue">⏱️</span></div><div class="stat-value" id="total-duration">0 min</div><div class="stat-note">Combined workout time</div></article>
+      <article class="stat"><div class="stat-top"><span>Activities Completed</span><span class="stat-icon icon-green">🏆</span></div><div class="stat-value" id="total-activities">0</div><div class="stat-note">Saved activities in period</div></article>
+    </section>
+
+    <div class="grid-two">
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Steps Overview</h2><p id="steps-chart-subtitle">Daily steps for this week</p></div></div>
+        <div class="chart-box">
+          <canvas id="steps-chart" aria-label="Steps chart"></canvas>
+          <div class="chart-empty" id="steps-empty"><div><span>👟</span>No saved activities for this period.</div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Calories Burned</h2><p id="calories-chart-subtitle">Daily calories for this week</p></div></div>
+        <div class="chart-box">
+          <canvas id="calories-chart" aria-label="Calories burned chart"></canvas>
+          <div class="chart-empty" id="calories-empty"><div><span>🔥</span>No saved activities for this period.</div></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-two">
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Activity Breakdown</h2><p>All saved records grouped by activity type</p></div></div>
+        <div class="distribution-layout">
+          <div class="doughnut-box">
+            <canvas id="distribution-chart" aria-label="Activity distribution chart"></canvas>
+            <div class="chart-empty" id="distribution-empty"><div><span>📋</span>No activities to break down yet.</div></div>
+          </div>
+          <div class="legend" id="distribution-legend"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Goal Achievement 🎯</h2><p>Today's totals compared with your configured daily goals</p></div></div>
+        <div id="goals-content"></div>
+      </section>
+    </div>
+
+    <div class="grid-two">
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Your Achievements 🏆</h2><p>Earned from your recorded activity data</p></div></div>
+        <div class="achievement-grid" id="achievements"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Activity Insights</h2><p>Summary calculated from your records</p></div></div>
+        <div class="insights" id="insights"></div>
+        <div class="bottom-actions">
+          <a class="button button-gray" href="history.html">View History</a>
+          <a class="button button-purple" href="add-activity.html">＋ Add Activity</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="js/progress.js"></script>
+  <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js")
+        .catch(error => console.error("Service worker registration failed:", error));
+    });
+  }
+</script>
+</body>
+</html>

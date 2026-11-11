@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Activity History | Fitness Tracker</title>
+  
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111827;
+      --sidebar: #0B1220;
+      --card: #1F2937;
+      --panel: #263449;
+      --orange: #F97316;
+      --orange-hover: #EA580C;
+      --orange-light: #FDBA74;
+      --text: #F9FAFB;
+      --muted: #9CA3AF;
+      --border: #374151;
+      --blue: #3B82F6;
+      --red: #EF4444;
+      --green: #22C55E;
+      --purple: #A855F7;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 4; display: flex; flex-direction: column;
+      width: 248px; padding: 25px 17px; background: var(--sidebar); border-right: 1px solid rgba(55,65,81,.75);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 5px 9px 32px; }
+    .brand-mark { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 14px; background: linear-gradient(135deg,var(--orange),#EA580C); font-size: 21px; box-shadow: 0 8px 24px #f9731630; }
+    .brand-name { font-size: 13px; font-weight: 800; letter-spacing: .09em; }
+    .brand-caption { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .nav-label { padding: 0 11px 11px; color: #6B7280; font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 7px; }
+    .nav-link { display: flex; min-height: 46px; align-items: center; gap: 12px; padding: 0 12px; border: 1px solid transparent; border-radius: 12px; color: #AEB8C8; font-size: 13px; transition: .2s; }
+    .nav-link:hover { color: white; background: #ffffff0b; transform: translateX(2px); }
+    .nav-link.active { color: #FFEDD5; border-color: #F9731638; background: linear-gradient(90deg,#F973162b,#F973160a); box-shadow: inset 3px 0 var(--orange); }
+    .nav-icon { width: 23px; text-align: center; font-size: 17px; }
+    .sidebar-footer { margin-top: auto; padding: 15px 12px; border: 1px solid var(--border); border-radius: 13px; background: #1f29378c; }
+    .sidebar-footer strong { display: block; font-size: 12px; }
+    .sidebar-footer span { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+
+    main { width: min(1500px,calc(100% - 248px)); margin-left: 248px; padding: 32px clamp(18px,3.5vw,48px) 55px; }
+    .breadcrumb { margin-bottom: 17px; color: var(--muted); font-size: 11px; }
+    .breadcrumb a:hover { color: var(--orange-light); }
+    .breadcrumb span { padding: 0 8px; color: #6B7280; }
+    .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 23px; }
+    h1 { margin: 0; font-size: clamp(25px,3vw,33px); letter-spacing: -.04em; }
+    .page-heading p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+    .button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border: 1px solid transparent; border-radius: 10px; font-size: 11px; font-weight: 750; transition: .18s; }
+    .button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .button-orange { color: white; background: var(--orange); box-shadow: 0 7px 18px #f9731625; }
+    .button-orange:hover { background: var(--orange-hover); }
+    .button-blue { color: white; background: var(--blue); }
+    .button-red { color: white; background: var(--red); }
+    .button-gray { color: #E5E7EB; border-color: var(--border); background: #374151; }
+    .button-small { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 10px; }
+
+    .stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 13px; }
+    .stat { padding: 16px; border: 1px solid var(--border); border-radius: 15px; background: linear-gradient(145deg,#263449,#1F2937); }
+    .stat-top { display: flex; justify-content: space-between; gap: 8px; color: #C5CDD8; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+    .stat-icon { display: grid; width: 33px; height: 33px; place-items: center; border-radius: 10px; font-size: 16px; }
+    .i-orange { color: var(--orange-light); background: #f9731624; }
+    .i-blue { color: #93C5FD; background: #3b82f624; }
+    .i-purple { color: #D8B4FE; background: #a855f724; }
+    .i-green { color: #86EFAC; background: #22c55e22; }
+    .stat-value { margin-top: 12px; font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+    .stat-note { margin-top: 4px; color: var(--muted); font-size: 10px; }
+
+    .panel { margin-top: 18px; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+    .toolbar { display: grid; grid-template-columns: minmax(210px,1.5fr) repeat(3,minmax(140px,1fr)) auto; gap: 10px; align-items: end; }
+    .control label { display: block; margin-bottom: 6px; color: #D1D5DB; font-size: 10px; font-weight: 700; }
+    .control input, .control select { width: 100%; height: 40px; padding: 0 11px; border: 1px solid var(--border); border-radius: 9px; outline: none; background: var(--panel); color: var(--text); font-size: 11px; }
+    .control input:focus, .control select:focus { border-color: var(--orange); box-shadow: 0 0 0 3px #f9731620; }
+    .search-wrap { position: relative; }
+    .search-wrap input { padding-left: 34px; }
+    .search-icon { position: absolute; left: 11px; top: 11px; color: var(--muted); font-size: 14px; }
+    .custom-range { display: none; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+    .custom-range.visible { display: grid; }
+
+    .results-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 19px 0 11px; }
+    .results-heading h2 { margin: 0; font-size: 14px; }
+    .results-count { color: var(--muted); font-size: 10px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    th { padding: 12px 10px; background: #263449; color: #AEB8C8; font-size: 9px; text-align: left; text-transform: uppercase; letter-spacing: .07em; }
+    td { padding: 12px 10px; border-top: 1px solid #374151b8; color: #E5E7EB; font-size: 10px; vertical-align: middle; }
+    tbody tr:hover { background: #ffffff06; }
+    .activity-cell { display: flex; min-width: 145px; align-items: center; gap: 9px; }
+    .activity-emoji { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: var(--panel); font-size: 17px; }
+    .activity-name { max-width: 180px; overflow: hidden; font-size: 10px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+    .activity-notes { max-width: 180px; margin-top: 3px; overflow: hidden; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+    .type-pill { display: inline-block; padding: 5px 8px; border-radius: 20px; background: #f973161a; color: var(--orange-light); font-size: 9px; font-weight: 700; white-space: nowrap; }
+    .actions { display: flex; gap: 6px; }
+
+    .mobile-records { display: none; gap: 10px; }
+    .record-card { padding: 13px; border: 1px solid var(--border); border-radius: 13px; background: #2634497a; }
+    .record-head { display: flex; align-items: center; gap: 10px; }
+    .record-head .activity-name { max-width: none; }
+    .record-meta { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 12px 0; padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .record-meta span { display: block; color: var(--muted); font-size: 9px; }
+    .record-meta strong { display: block; margin-top: 4px; font-size: 11px; }
+    .empty-state { padding: 38px 15px; border: 1px dashed #4B5563; border-radius: 13px; color: var(--muted); text-align: center; }
+    .empty-state .emoji { font-size: 35px; }
+    .empty-state h3 { margin: 10px 0 5px; color: var(--text); font-size: 15px; }
+    .empty-state p { margin: 0 0 14px; font-size: 11px; }
+
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 20; max-width: min(380px,calc(100vw - 30px)); padding: 13px 16px; border: 1px solid #22C55E66; border-radius: 12px; background: #14532D; color: #DCFCE7; box-shadow: 0 10px 30px #0006; font-size: 11px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: .2s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    dialog { width: min(560px,calc(100% - 28px)); max-height: 90vh; padding: 0; overflow: auto; border: 1px solid #4B5563; border-radius: 17px; background: var(--card); color: var(--text); box-shadow: 0 25px 80px #0009; }
+    dialog::backdrop { background: #030712bd; backdrop-filter: blur(3px); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+    .modal-head h2 { margin: 0; font-size: 15px; }
+    .modal-close { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel); color: var(--text); }
+    .modal-body { padding: 18px 20px 20px; }
+    .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .edit-grid .full { grid-column: 1/-1; }
+    .edit-grid label { display: block; margin-bottom: 6px; color: #D1D5DB; font-size: 10px; font-weight: 700; }
+    .edit-grid input, .edit-grid select, .edit-grid textarea { width: 100%; min-height: 39px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; outline: none; background: var(--panel); color: var(--text); font-size: 11px; }
+    .edit-grid textarea { min-height: 70px; resize: vertical; }
+    .edit-grid input:focus, .edit-grid select:focus, .edit-grid textarea:focus { border-color: var(--orange); }
+    .modal-error { min-height: 17px; margin-top: 9px; color: #FCA5A5; font-size: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+    @media (max-width: 1100px) {
+      .sidebar { width: 215px; }
+      main { width: calc(100% - 215px); margin-left: 215px; padding-inline: 24px; }
+      .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .toolbar { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width: 720px) {
+      .sidebar { inset: auto 0 0; width: auto; height: 70px; padding: 7px max(8px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); border: 0; border-top: 1px solid var(--border); background: #0B1220f5; backdrop-filter: blur(14px); }
+      .brand,.nav-label,.sidebar-footer { display: none; }
+      .nav-list { display: flex; height: 100%; justify-content: space-around; gap: 3px; }
+      .nav-link { min-width: 0; min-height: 0; flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 5px 2px; font-size: 9px; }
+      .nav-link:hover { transform: none; }
+      .nav-link.active { box-shadow: inset 0 2px var(--orange); }
+      .nav-icon { width: auto; font-size: 18px; }
+      main { width: 100%; margin: 0; padding: 22px 15px 95px; }
+      .page-heading { align-items: flex-start; }
+      .page-heading > .button { flex: 0 0 auto; }
+      .desktop-table { display: none; }
+      .mobile-records { display: grid; }
+    }
+    @media (max-width: 480px) {
+      main { padding-inline: 12px; }
+      .stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+      .stat { padding: 12px; }
+      .stat-value { font-size: 20px; }
+      .stat-top { font-size: 9px; }
+      .toolbar { grid-template-columns: 1fr; }
+      .panel { padding: 13px; }
+      .results-heading { align-items: flex-start; }
+      .edit-grid { grid-template-columns: 1fr; }
+      .edit-grid .full { grid-column: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition-duration: .01ms !important; } }
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">🏋️</span>
+      <span><span class="brand-name">FITNESS TRACKER</span><span class="brand-caption">Personal activity dashboard</span></span>
+    </a>
+    <div class="nav-label">Workspace</div>
+    <nav class="nav-list">
+      <a class="nav-link" href="index.html"><span class="nav-icon">🏠</span><span>Dashboard</span></a>
+      <a class="nav-link" href="add-activity.html"><span class="nav-icon">➕</span><span>Add Activity</span></a>
+      <a class="nav-link active" href="history.html" aria-current="page"><span class="nav-icon">📋</span><span>Activity History</span></a>
+      <a class="nav-link" href="progress.html"><span class="nav-icon">📊</span><span>Progress</span></a>
+      <a class="nav-link" href="settings.html"><span class="nav-icon">⚙️</span><span>Settings</span></a>
+    </nav>
+    <div class="sidebar-footer"><strong>Every workout counts.</strong><span>Review and manage your saved activity.</span></div>
+  </aside>
+
+  <main>
+    <div class="breadcrumb"><a href="index.html">Dashboard</a><span>/</span><strong>Activity History</strong></div>
+    <header class="page-heading">
+      <div>
+        <h1>Activity History 📋</h1>
+        <p>Every workout counts. Review your fitness journey and manage your activity records.</p>
+      </div>
+      <a class="button button-orange" href="add-activity.html">＋ Add New Activity</a>
+    </header>
+
+    <section class="stats" aria-label="Activity totals">
+      <article class="stat"><div class="stat-top"><span>Total Activities</span><span class="stat-icon i-orange">📋</span></div><div class="stat-value" id="total-activities">0</div><div class="stat-note">Saved activity records</div></article>
+      <article class="stat"><div class="stat-top"><span>Total Calories</span><span class="stat-icon i-blue">🔥</span></div><div class="stat-value" id="total-calories">0</div><div class="stat-note">kcal burned</div></article>
+      <article class="stat"><div class="stat-top"><span>Total Duration</span><span class="stat-icon i-purple">⏱️</span></div><div class="stat-value" id="total-duration">0 min</div><div class="stat-note">Combined workout time</div></article>
+      <article class="stat"><div class="stat-top"><span>Total Steps</span><span class="stat-icon i-green">👟</span></div><div class="stat-value" id="total-steps">0</div><div class="stat-note">Steps recorded</div></article>
+    </section>
+
+    <section class="panel" aria-label="Search and filter activities">
+      <div class="toolbar">
+        <div class="control">
+          <label for="search">Search activities</label>
+          <div class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search by activity name or type..."></div>
+        </div>
+        <div class="control">
+          <label for="type-filter">Activity type</label>
+          <select id="type-filter">
+            <option value="all">All Activities</option><option>Walking</option><option>Running</option><option>Cycling</option>
+            <option>Gym Workout</option><option>Yoga</option><option>Swimming</option><option>Sports</option><option>Other</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="date-filter">Date range</label>
+          <select id="date-filter">
+            <option value="all">All Dates</option><option value="today">Today</option>
+            <option value="7">Last 7 Days</option><option value="30">Last 30 Days</option>
+            <option value="custom">Custom Date Range</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="sort-filter">Sort by</label>
+          <select id="sort-filter">
+            <option value="newest">Newest First</option><option value="oldest">Oldest First</option>
+            <option value="calories">Highest Calories</option><option value="duration">Longest Duration</option>
+            <option value="steps">Most Steps</option>
+          </select>
+        </div>
+        <button class="button button-gray" id="clear-filters" type="button">Clear filters</button>
+      </div>
+
+      <div class="custom-range" id="custom-range">
+        <div class="control"><label for="date-from">From date</label><input type="date" id="date-from"></div>
+        <div class="control"><label for="date-to">To date</label><input type="date" id="date-to"></div>
+      </div>
+
+      <div class="results-heading">
+        <h2>Your activities</h2>
+        <span class="results-count" id="results-count">0 activities</span>
+      </div>
+
+      <div id="records-container"></div>
+    </section>
+  </main>
+
+  <dialog id="edit-dialog" aria-labelledby="edit-title">
+    <div class="modal-head">
+      <h2 id="edit-title">Edit Activity</h2>
+      <button class="modal-close" id="close-modal" type="button" aria-label="Close edit dialog">✕</button>
+    </div>
+    <form id="edit-form" class="modal-body">
+      <input type="hidden" id="edit-id">
+      <div class="edit-grid">
+        <div>
+          <label for="edit-type">Activity type</label>
+          <select id="edit-type" required>
+            <option>Walking</option><option>Running</option><option>Cycling</option><option>Gym Workout</option>
+            <option>Yoga</option><option>Swimming</option><option>Sports</option><option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="edit-date">Activity date</label>
+          <input id="edit-date" type="date" required>
+        </div>
+        <div class="full">
+          <label for="edit-name">Activity name</label>
+          <input id="edit-name" type="text" maxlength="80" required>
+        </div>
+        <div>
+          <label for="edit-duration">Duration (minutes)</label>
+          <input id="edit-duration" type="number" min="1" step="1" required>
+        </div>
+        <div>
+          <label for="edit-steps">Steps</label>
+          <input id="edit-steps" type="number" min="0" step="1" required>
+        </div>
+        <div>
+          <label for="edit-calories">Calories (kcal)</label>
+          <input id="edit-calories" type="number" min="0" step="any" required>
+        </div>
+        <div class="full">
+          <label for="edit-notes">Notes (optional)</label>
+          <textarea id="edit-notes" maxlength="500"></textarea>
+        </div>
+      </div>
+      <div class="modal-error" id="edit-error" role="alert"></div>
+      <div class="modal-actions">
+        <button class="button button-gray" id="cancel-edit" type="button">Cancel</button>
+        <button class="button button-blue" type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="js/history.js"></script>
+  <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js")
+        .catch(error => console.error("Service worker registration failed:", error));
+    });
+  }
+</script>
+</body>
+</html>
