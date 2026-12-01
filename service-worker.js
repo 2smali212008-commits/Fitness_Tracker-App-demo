@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "fitness-tracker-v1";
+const CACHE_NAME = "fitness-tracker-v2";
 
 const APP_FILES = [
   "./index.html",
